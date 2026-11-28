@@ -41,6 +41,7 @@ PUBLIC randomx_program_start
 PUBLIC randomx_program_read_dataset
 PUBLIC randomx_program_read_dataset_v2
 PUBLIC randomx_program_read_dataset_sshash_init
+PUBLIC randomx_program_read_dataset_sshash_init_v2
 PUBLIC randomx_program_read_dataset_sshash_fin
 PUBLIC randomx_dataset_init
 PUBLIC randomx_dataset_init_avx2_prologue
@@ -48,6 +49,7 @@ PUBLIC randomx_dataset_init_avx2_loop_end
 PUBLIC randomx_dataset_init_avx2_epilogue
 PUBLIC randomx_dataset_init_avx2_ssh_load
 PUBLIC randomx_dataset_init_avx2_ssh_prefetch
+PUBLIC randomx_dataset_init_avx2_ssh_prefetch_end
 PUBLIC randomx_program_loop_store
 PUBLIC randomx_program_loop_store_hard_aes
 PUBLIC randomx_program_loop_store_soft_aes
@@ -149,6 +151,10 @@ randomx_program_read_dataset_v2 ENDP
 randomx_program_read_dataset_sshash_init PROC
 	include asm/program_read_dataset_sshash_init.inc
 randomx_program_read_dataset_sshash_init ENDP
+
+randomx_program_read_dataset_sshash_init_v2 PROC
+	include asm/program_read_dataset_sshash_init_v2.inc
+randomx_program_read_dataset_sshash_init_v2 ENDP
 
 randomx_program_read_dataset_sshash_fin PROC
 	include asm/program_read_dataset_sshash_fin.inc
@@ -302,6 +308,9 @@ randomx_dataset_init_avx2_ssh_load ENDP
 randomx_dataset_init_avx2_ssh_prefetch PROC
 	include asm/program_sshash_avx2_ssh_prefetch.inc
 randomx_dataset_init_avx2_ssh_prefetch ENDP
+
+randomx_dataset_init_avx2_ssh_prefetch_end PROC
+randomx_dataset_init_avx2_ssh_prefetch_end ENDP
 
 randomx_program_epilogue PROC
 	include asm/program_epilogue_store.inc

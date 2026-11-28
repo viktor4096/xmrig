@@ -119,6 +119,7 @@ namespace randomx {
 	#define codeReadDataset ADDR(randomx_program_read_dataset)
 	#define codeReadDatasetV2 ADDR(randomx_program_read_dataset_v2)
 	#define codeReadDatasetLightSshInit ADDR(randomx_program_read_dataset_sshash_init)
+	#define codeReadDatasetLightSshInitV2 ADDR(randomx_program_read_dataset_sshash_init_v2)
 	#define codeReadDatasetLightSshFin ADDR(randomx_program_read_dataset_sshash_fin)
 	#define codeDatasetInit ADDR(randomx_dataset_init)
 	#define codeDatasetInitAVX2Prologue ADDR(randomx_dataset_init_avx2_prologue)
@@ -126,6 +127,7 @@ namespace randomx {
 	#define codeDatasetInitAVX2Epilogue ADDR(randomx_dataset_init_avx2_epilogue)
 	#define codeDatasetInitAVX2SshLoad ADDR(randomx_dataset_init_avx2_ssh_load)
 	#define codeDatasetInitAVX2SshPrefetch ADDR(randomx_dataset_init_avx2_ssh_prefetch)
+	#define codeDatasetInitAVX2SshPrefetchEnd ADDR(randomx_dataset_init_avx2_ssh_prefetch_end)
 	#define codeLoopStore ADDR(randomx_program_loop_store)
 	#define codeLoopStoreHardAES ADDR(randomx_program_loop_store_hard_aes)
 	#define codeLoopStoreSoftAES ADDR(randomx_program_loop_store_soft_aes)
@@ -142,7 +144,8 @@ namespace randomx {
 	#define loopLoadXOPSize (codeProgramStart - codeLoopLoadXOP)
 	#define readDatasetSize (codeReadDatasetV2 - codeReadDataset)
 	#define readDatasetV2Size (codeReadDatasetLightSshInit - codeReadDatasetV2)
-	#define readDatasetLightInitSize (codeReadDatasetLightSshFin - codeReadDatasetLightSshInit)
+	#define readDatasetLightInitSize (codeReadDatasetLightSshInitV2 - codeReadDatasetLightSshInit)
+	#define readDatasetLightInitV2Size (codeReadDatasetLightSshFin - codeReadDatasetLightSshInitV2)
 	#define readDatasetLightFinSize (codeLoopStore - codeReadDatasetLightSshFin)
 	#define loopStoreSize (codeLoopStoreHardAES - codeLoopStore)
 	#define loopStoreHardAESSize (codeLoopStoreSoftAES - codeLoopStoreHardAES)
@@ -152,7 +155,7 @@ namespace randomx {
 	#define datasetInitAVX2LoopEndSize (codeDatasetInitAVX2Epilogue - codeDatasetInitAVX2LoopEnd)
 	#define datasetInitAVX2EpilogueSize (codeDatasetInitAVX2SshLoad - codeDatasetInitAVX2Epilogue)
 	#define datasetInitAVX2SshLoadSize (codeDatasetInitAVX2SshPrefetch - codeDatasetInitAVX2SshLoad)
-	#define datasetInitAVX2SshPrefetchSize (codeEpilogue - codeDatasetInitAVX2SshPrefetch)
+	#define datasetInitAVX2SshPrefetchSize (codeDatasetInitAVX2SshPrefetchEnd - codeDatasetInitAVX2SshPrefetch)
 	#define epilogueSize (codeSshLoad - codeEpilogue)
 	#define codeSshLoadSize (codeSshPrefetch - codeSshLoad)
 	#define codeSshPrefetchSize (codeSshEnd - codeSshPrefetch)
@@ -363,7 +366,12 @@ namespace randomx {
 
 	void JitCompilerX86::generateProgramLight(Program& prog, ProgramConfiguration& pcfg, uint32_t datasetOffset) {
 		generateProgramPrologue(prog, pcfg);
-		emit(codeReadDatasetLightSshInit, readDatasetLightInitSize, code, codePos);
+		if (RandomX_CurrentConfig.Tweak_V2_PREFETCH) {
+			emit(codeReadDatasetLightSshInitV2, readDatasetLightInitV2Size, code, codePos);
+		}
+		else {
+			emit(codeReadDatasetLightSshInit, readDatasetLightInitSize, code, codePos);
+		}
 		*(uint32_t*)(code + codePos) = 0xc381;
 		codePos += 2;
 		emit32(datasetOffset / CacheLineSize, code, codePos);

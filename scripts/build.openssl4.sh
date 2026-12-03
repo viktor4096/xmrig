@@ -1,6 +1,6 @@
 #!/bin/sh -e
 
-OPENSSL_VERSION="4.1.0"
+OPENSSL_VERSION="4.1.1"
 
 mkdir -p deps
 mkdir -p deps/include

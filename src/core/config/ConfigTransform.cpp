@@ -1,6 +1,6 @@
 /* XMRig
- * Copyright (c) 2018-2021 SChernykh   <https://github.com/SChernykh>
- * Copyright (c) 2016-2021 XMRig       <https://github.com/xmrig>, <support@xmrig.com>
+ * Copyright (c) 2018-2026 SChernykh   <https://github.com/SChernykh>
+ * Copyright (c) 2016-2026 XMRig       <https://github.com/xmrig>, <support@xmrig.com>
  *
  *   This program is free software: you can redistribute it and/or modify
  *   it under the terms of the GNU General Public License as published by
@@ -326,6 +326,7 @@ void xmrig::ConfigTransform::transformBenchmark(rapidjson::Document &doc, int ke
     case IConfig::BenchKey: /* --bench */
     {
         // CPU settings for the benchmark
+        set(doc, CpuConfig::kField, kEnabled, true);
         set(doc, CpuConfig::kField, CpuConfig::kHugePagesJit, true);
         set(doc, CpuConfig::kField, CpuConfig::kPriority, 2);
         set(doc, CpuConfig::kField, CpuConfig::kYield, false);
@@ -333,6 +334,7 @@ void xmrig::ConfigTransform::transformBenchmark(rapidjson::Document &doc, int ke
     }
 
     case IConfig::StressKey: /* --stress */
+        set(doc, Config::kAutosave, false); // the stress test pool must not replace the pools in the file
         return add(doc, Pools::kPools, Pool::kUser, BenchConfig::kBenchmark);
 
     case IConfig::BenchSubmitKey: /* --submit */

@@ -60,6 +60,8 @@
 
 namespace xmrig {
 
+static const char *kUnknownError = "unknown error";
+
 Storage<Client> Client::m_storage;
 
 } /* namespace xmrig */
@@ -270,12 +272,6 @@ void xmrig::Client::connect()
         return;
     }
 
-#   ifdef XMRIG_FEATURE_TLS
-    if (m_pool.isTLS()) {
-        m_tls = new Tls(this);
-    }
-#   endif
-
     resolve(m_pool.host());
 }
 
@@ -426,7 +422,10 @@ bool xmrig::Client::parseJob(const rapidjson::Value &params, int *code)
         return false;
     }
 
-    job.setHeight(Json::getUint64(params, "height"));
+    if (!job.setHeight(Json::getUint64(params, "height"))) {
+        *code = 8;
+        return false;
+    }
 
     if (!verifyAlgorithm(job.algorithm(), algo)) {
         *code = 6;
@@ -613,9 +612,10 @@ void xmrig::Client::handshake()
     }
 
 #   ifdef XMRIG_FEATURE_TLS
-    if (isTLS()) {
+    if (m_pool.isTLS()) {
         m_expire = Chrono::steadyMSecs() + kResponseTimeout;
 
+        m_tls.reset(new Tls(this));
         m_tls->handshake(m_pool.isSNI() ? m_pool.host().data() : nullptr);
     }
     else
@@ -675,6 +675,7 @@ void xmrig::Client::onClose()
 {
     m_callbacks.clear();
     m_results.clear();
+    m_job = Job();
 
     delete m_socket;
 
@@ -682,10 +683,7 @@ void xmrig::Client::onClose()
     setState(UnconnectedState);
 
 #   ifdef XMRIG_FEATURE_TLS
-    if (m_tls) {
-        delete m_tls;
-        m_tls = nullptr;
-    }
+    m_tls.reset();
 #   endif
 
     reconnect();
@@ -754,7 +752,8 @@ void xmrig::Client::parse(char *line, size_t len)
         s << arr[0].GetString() << ":" << arr[1].GetString();
         LOG_WARN("%s " YELLOW("client.reconnect to %s"), tag(), s.str().c_str());
         setPoolUrl(s.str().c_str());
-        return reconnect();
+        close();
+        return;
     }
 
     if (id.IsInt64()) {
@@ -856,7 +855,7 @@ bool xmrig::Client::parseResponse(int64_t id, const rapidjson::Value &result, co
 
     const bool control = m_controlId > 0 && id == m_controlId;
     if (error.IsObject()) {
-        const char *message = error["message"].GetString();
+        const char *message = Json::getString(error, "message", kUnknownError);
 
         const bool submitted = handleSubmitResponse(id, message);
         if (!submitted && !isQuiet()) {
@@ -875,7 +874,9 @@ bool xmrig::Client::parseResponse(int64_t id, const rapidjson::Value &result, co
     }
 
     if (!result.IsObject()) {
-        return m_results.erase(id) > 0;
+        const char *reason = error.IsString() ? error.GetString() : kUnknownError;
+
+        return handleSubmitResponse(id, error.IsNull() && !result.IsFalse() ? nullptr : reason);
     }
 
     if (control) {
@@ -946,12 +947,6 @@ void xmrig::Client::read(ssize_t nread, const uv_buf_t *buf)
         if (m_socks5->isReady()) {
             delete m_socks5;
             m_socks5 = nullptr;
-
-#           ifdef XMRIG_FEATURE_TLS
-            if (m_pool.isTLS() && !m_tls) {
-                m_tls = new Tls(this);
-            }
-#           endif
 
             handshake();
         }

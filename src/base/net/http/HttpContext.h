@@ -1,7 +1,7 @@
 /* XMRig
  * Copyright (c) 2014-2019 heapwolf    <https://github.com/heapwolf>
- * Copyright (c) 2018-2021 SChernykh   <https://github.com/SChernykh>
- * Copyright (c) 2016-2021 XMRig       <https://github.com/xmrig>, <support@xmrig.com>
+ * Copyright (c) 2018-2026 SChernykh   <https://github.com/SChernykh>
+ * Copyright (c) 2016-2026 XMRig       <https://github.com/xmrig>, <support@xmrig.com>
  *
  *   This program is free software: you can redistribute it and/or modify
  *   it under the terms of the GNU General Public License as published by
@@ -48,6 +48,10 @@ class HttpContext : public HttpData
 public:
     XMRIG_DISABLE_COPY_MOVE_DEFAULT(HttpContext)
 
+    constexpr static size_t kMaxConnections = 64;
+    constexpr static size_t kMaxHeaders     = 100;
+    constexpr static size_t kMaxRequestSize = 1024 * 1024;
+
     HttpContext(int parser_type, const std::weak_ptr<IHttpListener> &listener);
     ~HttpContext() override;
 
@@ -61,6 +65,7 @@ public:
 
     void write(std::string &&data, bool close) override;
 
+    bool accept(uv_stream_t *server);
     bool isRequest() const override;
     bool parse(const char *data, size_t size);
     std::string ip() const override;
@@ -69,6 +74,7 @@ public:
 
     static HttpContext *get(uint64_t id);
     static void closeAll();
+    static void closeRequests();
 
 protected:
     uv_tcp_t *m_tcp;
@@ -85,6 +91,7 @@ private:
     bool m_wasHeaderValue           = false;
     const uint64_t m_timestamp;
     llhttp_t *m_parser;
+    size_t m_size                   = 0;
     std::string m_lastHeaderField;
     std::string m_lastHeaderValue;
     std::weak_ptr<IHttpListener> m_listener;

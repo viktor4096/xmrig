@@ -1,4 +1,6 @@
 # v6.xx.x
+- [#2397](https://github.com/xmrig/xmrig/issues/2397) OpenCL: fixed crash on `cn/r` jobs without block height.
+- [#3500](https://github.com/xmrig/xmrig/issues/3500), [#3700](https://github.com/xmrig/xmrig/issues/3700) DNS: fixed host names that the static Linux build could not resolve if the name server answers IPv6 requests with an error.
 - [#3692](https://github.com/xmrig/xmrig/issues/3692), [#3871](https://github.com/xmrig/xmrig/pull/3871) Online benchmark: switched to `benchmark.xmrig.com`, no longer runs forever if the server does not reply, fixed progress above 100% and too low final hashrate.
 - [#3851](https://github.com/xmrig/xmrig/issues/3851), [#3870](https://github.com/xmrig/xmrig/pull/3870) macOS: fixed hang at startup on Apple M6, the dependencies build scripts now use hwloc 2.16.0.
 - [#3860](https://github.com/xmrig/xmrig/pull/3860) ARM64: fixed RandomX light mode using memory below the stack pointer.
@@ -21,6 +23,8 @@
 - [#3899](https://github.com/xmrig/xmrig/pull/3899) Stratum: fixed crash on zero target, possible crash when switching to a backup pool and memory over-read with a too long session ID.
 - [#3901](https://github.com/xmrig/xmrig/pull/3901) HTTP API: if the server fails to start, for example because the port is in use, the miner now tries again every 10 seconds and no longer crashes on the next config change.
 - [#3911](https://github.com/xmrig/xmrig/pull/3911) Stratum: fixed response timeout (broken since v6.26.0) and refused logins, in both cases the miner now switches to a backup pool. Rejected shares no longer cause a reconnect on the first backup pool.
+- [#3915](https://github.com/xmrig/xmrig/pull/3915) RandomX: fixed crash on Zen 5 if AVX-512 is not available or hardware AES is disabled, fixed wrong hashes if the miner was started just before a pool switches from `rx/0` to `rx/2`.
+- [#3916](https://github.com/xmrig/xmrig/pull/3916) RandomX: fixed crash after some time when mining on CPU and GPU together.
 - [#564](https://github.com/xmrig/xmrig-proxy/issues/564), [#613](https://github.com/xmrig/xmrig-proxy/pull/613) Log file: logging continues after the file is renamed, truncated or removed, the last lines before exit are no longer lost.
 - [#616](https://github.com/xmrig/xmrig-proxy/pull/616) HTTP API: TLS is now disabled if the `ciphers` option is set, but none of its ciphers is usable (TLS 1.3 ciphers belong to `ciphersuites`).
 - Deprecated algorithms with no live coin: `cn/0`, `cn/1`, `cn/2`, `cn/r`, `cn/fast`, `cn/half`, `cn/xao`, `cn/rto`, `cn/rwz`, `cn/zls`, `cn/double`, `cn/ccx`, `cn-lite/0`, `cn-lite/1`, `cn-heavy/0`, `cn-heavy/tube`, `cn-heavy/xhv`, `cn-pico/tlo`, `rx/graft`, `argon2/chukwav2` and `argon2/ninja`. They still work, but will be removed in v7.0.
@@ -31,6 +35,15 @@
 - Fixed, `--bench` and `--stress` could remove the pools from the config file.
 - Fixed, the miner could silently use another config file and wallet if the given config file or pools were not usable, pool options without `--url` are now ignored with a warning.
 - Fixed, a command line option such as `--cpu-priority` or `--http-port` replaced the whole object from the config file, now they are merged.
+- OpenCL: fixed several KawPow crashes and lost shares.
+- OpenCL: fixed per-thread hashrate shown in H/s instead of MH/s (broken since v6.22.2).
+- HTTP API: fixed, changes of the `http` options could crash the miner or stop solo mining.
+- DNS: failed lookups are no longer cached and the last known address is used again, fixed possible crashes (broken since v6.24.0).
+- TLS: fixed memory leaks on failed and replaced connections.
+- HTTP API: fixed, errors were ignored if the `host` address or the port could not be used.
+- HTTP API: added limits of 1 MB per request and 64 connections.
+- KawPow: fixed crash on jobs with an invalid block height.
+- Stratum: fixed `client.reconnect`, the old connection was not closed.
 
 # v6.27.0
 - [#3805](https://github.com/xmrig/xmrig/pull/3805) ARM64 JIT: optimized Group E register conversion.

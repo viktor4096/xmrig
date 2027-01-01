@@ -1,19 +1,8 @@
 /* XMRig
- * Copyright (c) 2018-2021 SChernykh   <https://github.com/SChernykh>
- * Copyright (c) 2016-2021 XMRig       <https://github.com/xmrig>, <support@xmrig.com>
+ * Copyright (c) 2018-2027 SChernykh   <https://github.com/SChernykh>
+ * Copyright (c) 2016-2027 XMRig       <https://github.com/xmrig>, <support@xmrig.com>
  *
- *   This program is free software: you can redistribute it and/or modify
- *   it under the terms of the GNU General Public License as published by
- *   the Free Software Foundation, either version 3 of the License, or
- *   (at your option) any later version.
- *
- *   This program is distributed in the hope that it will be useful,
- *   but WITHOUT ANY WARRANTY; without even the implied warranty of
- *   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- *   GNU General Public License for more details.
- *
- *   You should have received a copy of the GNU General Public License
- *   along with this program. If not, see <http://www.gnu.org/licenses/>.
+ * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
 
@@ -110,7 +99,7 @@ bool xmrig::HttpApiRequest::accept()
     ApiRequest::accept();
 
     if (m_parsed == 0 && !m_req.body.empty()) {
-        m_body.Parse<kParseCommentsFlag | kParseTrailingCommasFlag>(m_req.body.c_str());
+        m_body.Parse<kParseIterativeFlag | kParseCommentsFlag | kParseTrailingCommasFlag>(m_req.body.c_str());
         m_parsed = m_body.HasParseError() ? 2 : 1;
 
         if (!hasParseError()) {
@@ -155,13 +144,14 @@ void xmrig::HttpApiRequest::done(int status)
         m_res.setStatus(200);
 
         if (status != 200) {
-            setRpcError(status == 404 /* NOT_FOUND */ ? RPC_METHOD_NOT_FOUND : status);
+            return setRpcError(status == 404 /* NOT_FOUND */ ? RPC_METHOD_NOT_FOUND : status);
         }
-        else if (!reply().HasMember(kResult)) {
+
+        if (!reply().HasMember(kResult)) {
             Value result(kObjectType);
             result.AddMember("status", "OK", allocator);
 
-            setRpcResult(result);
+            return setRpcResult(result);
         }
     }
     else {
@@ -200,7 +190,11 @@ void xmrig::HttpApiRequest::rpcDone(const char *key, rapidjson::Value &value)
 
     reply().AddMember(StringRef(key), value, allocator);
     reply().AddMember("jsonrpc", "2.0", allocator);
-    reply().AddMember(StringRef(kId), Value().CopyFrom(Json::getValue(m_body, kId), allocator), allocator);
+
+    const auto &id = Json::getValue(m_body, kId);
+    if (!id.IsObject() && !id.IsArray()) {
+        reply().AddMember(StringRef(kId), Value().CopyFrom(id, allocator), allocator);
+    }
 
     m_res.setStatus(200);
     m_res.end();

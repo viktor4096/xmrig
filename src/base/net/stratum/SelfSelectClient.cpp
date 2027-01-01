@@ -1,21 +1,10 @@
 /* XMRig
  * Copyright (c) 2019       jtgrassie       <https://github.com/jtgrassie>
  * Copyright (c) 2021       Hansie Odendaal <https://github.com/hansieodendaal>
- * Copyright (c) 2018-2026  SChernykh       <https://github.com/SChernykh>
- * Copyright (c) 2016-2026  XMRig           <https://github.com/xmrig>, <support@xmrig.com>
+ * Copyright (c) 2018-2027  SChernykh       <https://github.com/SChernykh>
+ * Copyright (c) 2016-2027  XMRig           <https://github.com/xmrig>, <support@xmrig.com>
  *
- *   This program is free software: you can redistribute it and/or modify
- *   it under the terms of the GNU General Public License as published by
- *   the Free Software Foundation, either version 3 of the License, or
- *   (at your option) any later version.
- *
- *   This program is distributed in the hope that it will be useful,
- *   but WITHOUT ANY WARRANTY; without even the implied warranty of
- *   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- *   GNU General Public License for more details.
- *
- *   You should have received a copy of the GNU General Public License
- *   along with this program. If not, see <http://www.gnu.org/licenses/>.
+ * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
 
@@ -232,12 +221,12 @@ void xmrig::SelfSelectClient::submitBlockTemplate(rapidjson::Value &result)
     Value params(kObjectType);
     params.AddMember(StringRef(kId),            m_job.clientId().toJSON(), allocator);
     params.AddMember(StringRef(kJobId),         m_job.id().toJSON(), allocator);
-    params.AddMember(StringRef(kBlob),          result[kBlocktemplateBlob], allocator);
+    params.AddMember(StringRef(kBlob),          m_blocktemplate.toJSON(), allocator);
     params.AddMember(StringRef(kHeight),        m_job.height(), allocator);
-    params.AddMember(StringRef(kDifficulty),    result[kDifficulty], allocator);
-    params.AddMember(StringRef(kPrevHash),      result[kPrevHash], allocator);
-    params.AddMember(StringRef(kSeedHash),      result[kSeedHash], allocator);
-    params.AddMember(StringRef(kNextSeedHash),  result[kNextSeedHash], allocator);
+    params.AddMember(StringRef(kDifficulty),    m_blockDiff, allocator);
+    params.AddMember(StringRef(kPrevHash),      String(Json::getString(result, kPrevHash)).toJSON(doc), allocator);
+    params.AddMember(StringRef(kSeedHash),      String(Json::getString(result, kSeedHash)).toJSON(doc), allocator);
+    params.AddMember(StringRef(kNextSeedHash),  String(Json::getString(result, kNextSeedHash)).toJSON(doc), allocator);
 
     JsonRequest::create(doc, sequence(), "block_template", params);
 

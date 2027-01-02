@@ -1,7 +1,7 @@
 /*
 Copyright (c) 2018-2020, tevador    <tevador@gmail.com>
-Copyright (c) 2019-2021, XMRig      <https://github.com/xmrig>, <support@xmrig.com>
-Copyright (c) 2025, SChernykh       <https://github.com/SChernykh>
+Copyright (c) 2019-2027, XMRig      <https://github.com/xmrig>, <support@xmrig.com>
+Copyright (c) 2025-2027, SChernykh  <https://github.com/SChernykh>
 
 All rights reserved.
 
@@ -74,6 +74,8 @@ void randomx_riscv64_vector_program_main_loop_fe_mix_v1();
 void randomx_riscv64_vector_program_main_loop_fe_mix_v2_soft_aes();
 
 void randomx_riscv64_vector_code_end();
+
+uint64_t randomx_riscv64_vector_size_bytes();
 
 #if defined(__cplusplus)
 }

@@ -1,24 +1,17 @@
 /* XMRig
  * Copyright (c) 2025      Slayingripper <https://github.com/Slayingripper>
- * Copyright (c) 2018-2025 SChernykh     <https://github.com/SChernykh>
- * Copyright (c) 2016-2025 XMRig         <support@xmrig.com>
+ * Copyright (c) 2018-2027 SChernykh     <https://github.com/SChernykh>
+ * Copyright (c) 2016-2027 XMRig         <support@xmrig.com>
  *
- *   This program is free software: you can redistribute it and/or modify
- *   it under the terms of the GNU General Public License as published by
- *   the Free Software Foundation, either version 3 of the License, or
- *   (at your option) any later version.
- *
- *   This program is distributed in the hope that it will be useful,
- *   but WITHOUT ANY WARRANTY; without even the implied warranty of
- *   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- *   GNU General Public License for more details.
- *
- *   You should have received a copy of the GNU General Public License
- *   along with this program. If not, see <http://www.gnu.org/licenses/>.
+ * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
 #include "base/tools/String.h"
 #include "3rdparty/fmt/core.h"
+
+#ifdef XMRIG_ALGO_RANDOMX
+#   include "crypto/randomx/jit_compiler_rv64_vector_static.h"
+#endif
 
 #include <cstdio>
 #include <cstring>
@@ -112,6 +105,14 @@ static bool read_riscv_cpuinfo(riscv_cpu_desc *desc)
     }
 
     fclose(fp);
+
+#   ifdef XMRIG_ALGO_RANDOMX
+    // RISC-V vector code requires 256 bit vectors (32 bytes)
+    if (!desc->has_vector || (randomx_riscv64_vector_size_bytes() < 32)) {
+        desc->has_vector = false;
+        desc->has_aes = false;
+    }
+#   endif
 
     return desc->isReady();
 }

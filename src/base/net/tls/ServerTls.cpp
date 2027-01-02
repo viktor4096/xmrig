@@ -1,19 +1,8 @@
 /* XMRig
- * Copyright (c) 2018-2020 SChernykh   <https://github.com/SChernykh>
- * Copyright (c) 2016-2020 XMRig       <https://github.com/xmrig>, <support@xmrig.com>
+ * Copyright (c) 2018-2027 SChernykh   <https://github.com/SChernykh>
+ * Copyright (c) 2016-2027 XMRig       <https://github.com/xmrig>, <support@xmrig.com>
  *
- *   This program is free software: you can redistribute it and/or modify
- *   it under the terms of the GNU General Public License as published by
- *   the Free Software Foundation, either version 3 of the License, or
- *   (at your option) any later version.
- *
- *   This program is distributed in the hope that it will be useful,
- *   but WITHOUT ANY WARRANTY; without even the implied warranty of
- *   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- *   GNU General Public License for more details.
- *
- *   You should have received a copy of the GNU General Public License
- *   along with this program. If not, see <http://www.gnu.org/licenses/>.
+ * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
 
@@ -24,6 +13,9 @@
 #include <cassert>
 #include <cstring>
 #include <openssl/ssl.h>
+
+
+static constexpr size_t kMaxPending = 64 * 1024;
 
 
 xmrig::ServerTls::ServerTls(SSL_CTX *ctx) :
@@ -112,5 +104,10 @@ void xmrig::ServerTls::read()
     int bytes_read = 0;
     while ((bytes_read = SSL_read(m_ssl, buf, sizeof(buf))) > 0) {
         parse(buf, bytes_read);
+    }
+
+    // Answers to key updates stay in m_write until the next send()
+    if ((SSL_get_shutdown(m_ssl) & SSL_RECEIVED_SHUTDOWN) || BIO_ctrl_pending(m_write) > kMaxPending) {
+        shutdown();
     }
 }
